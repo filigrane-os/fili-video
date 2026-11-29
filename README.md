@@ -37,3 +37,6 @@ Measured on each release, a 1080p H.264 video playing with VA-API (resident memo
 
 | Version | RAM (RSS) | CPU playing |
 |---|---|---|
+| 0.1.0 | 240 MB | 7 % |
+
+For comparison, `mpv` alone on the same video: 161 MB, 8 %. The difference is Qt Quick and its GPU context.
