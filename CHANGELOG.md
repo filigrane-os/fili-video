@@ -1,0 +1,12 @@
+# Changelog
+
+## v0.1.0
+
+First version: the player (phase 1 of `docs/plan-fili-video.md` in filigrane-os/filigrane).
+
+- libmpv under the Qt Quick scene (OpenGL, VA-API zero copy), in the window anatomy of the Filigrane applications.
+- Open (argument, File > Open, drag and drop; a second launch plays in the open window), play / pause, seek bar with chapters
+  and the time under the pointer, volume, full screen with controls that hide, frame by frame, speed, audio and subtitle tracks,
+  subtitle files, chapters, several files in a row.
+- The position of each video is remembered; the empty window lists the videos to continue.
+- Menu of the fili-bar, `ctl` commands and their catalog, brief of Lia, Debug panel and incidents, About card, keyboard shortcuts card.

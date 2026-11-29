@@ -1,0 +1,212 @@
+{
+  "name": "Cinema",
+  "app": [
+    {
+      "label": "About Cinema",
+      "exec": "fili-video ctl --pid %pid action about"
+    },
+    {
+      "label": "Keyboard Shortcuts",
+      "keys": "F1",
+      "exec": "fili-video ctl --pid %pid action shortcuts"
+    },
+    {
+      "label": "Settings…",
+      "exec": "fili-video ctl --pid %pid action settings"
+    }
+  ],
+  "window": [
+    {
+      "label": "Window Actions…",
+      "keys": "Ctrl+Shift+W",
+      "exec": "fili-video ctl --pid %pid action window-actions"
+    },
+    {
+      "label": "Show Window Buttons",
+      "exec": "fili-video ctl --pid %pid action toggle-window-buttons"
+    },
+    {
+      "label": "Show Header",
+      "exec": "fili-video ctl --pid %pid action toggle-header"
+    },
+    {
+      "label": "Show Status Bar",
+      "exec": "fili-video ctl --pid %pid action toggle-footer"
+    }
+  ],
+  "menus": [
+    {
+      "label": "File",
+      "children": [
+        {
+          "label": "Open…",
+          "keys": "Ctrl+O",
+          "exec": "fili-video ctl --pid %pid action open"
+        },
+        {
+          "label": "Add Subtitles File…",
+          "exec": "fili-video ctl --pid %pid action add-subtitles"
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "Show in Casier",
+          "exec": "fili-video ctl --pid %pid action show-in-casier"
+        },
+        {
+          "label": "Copy Path",
+          "exec": "fili-video ctl --pid %pid action copy-path"
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "Close",
+          "keys": "Ctrl+W",
+          "exec": "fili-video ctl --pid %pid action close"
+        }
+      ]
+    },
+    {
+      "label": "Playback",
+      "children": [
+        {
+          "label": "Play or Pause",
+          "keys": "Space",
+          "exec": "fili-video ctl --pid %pid action play-pause"
+        },
+        {
+          "label": "From the Beginning",
+          "keys": "Home",
+          "exec": "fili-video ctl --pid %pid action restart"
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "Back 5 Seconds",
+          "keys": "Left",
+          "exec": "fili-video ctl --pid %pid action seek-back"
+        },
+        {
+          "label": "Forward 5 Seconds",
+          "keys": "Right",
+          "exec": "fili-video ctl --pid %pid action seek-forward"
+        },
+        {
+          "label": "Back 1 Minute",
+          "keys": "Shift+Left",
+          "exec": "fili-video ctl --pid %pid action seek-back-long"
+        },
+        {
+          "label": "Forward 1 Minute",
+          "keys": "Shift+Right",
+          "exec": "fili-video ctl --pid %pid action seek-forward-long"
+        },
+        {
+          "label": "Previous Frame",
+          "keys": ",",
+          "exec": "fili-video ctl --pid %pid action frame-back"
+        },
+        {
+          "label": "Next Frame",
+          "keys": ".",
+          "exec": "fili-video ctl --pid %pid action frame-forward"
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "Previous Chapter",
+          "keys": "PgUp",
+          "exec": "fili-video ctl --pid %pid action previous-chapter"
+        },
+        {
+          "label": "Next Chapter",
+          "keys": "PgDown",
+          "exec": "fili-video ctl --pid %pid action next-chapter"
+        },
+        {
+          "label": "Previous Video",
+          "keys": "Ctrl+Left",
+          "exec": "fili-video ctl --pid %pid action previous-file"
+        },
+        {
+          "label": "Next Video",
+          "keys": "Ctrl+Right",
+          "exec": "fili-video ctl --pid %pid action next-file"
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "Slower",
+          "keys": "[",
+          "exec": "fili-video ctl --pid %pid action speed-down"
+        },
+        {
+          "label": "Faster",
+          "keys": "]",
+          "exec": "fili-video ctl --pid %pid action speed-up"
+        },
+        {
+          "label": "Normal Speed",
+          "keys": "Backspace",
+          "exec": "fili-video ctl --pid %pid action speed-reset"
+        }
+      ]
+    },
+    {
+      "label": "Sound",
+      "children": [
+        {
+          "label": "Volume Up",
+          "keys": "Up",
+          "exec": "fili-video ctl --pid %pid action volume-up"
+        },
+        {
+          "label": "Volume Down",
+          "keys": "Down",
+          "exec": "fili-video ctl --pid %pid action volume-down"
+        },
+        {
+          "label": "Mute",
+          "keys": "M",
+          "exec": "fili-video ctl --pid %pid action mute"
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "Next Audio Track",
+          "keys": "A",
+          "exec": "fili-video ctl --pid %pid action next-audio"
+        },
+        {
+          "label": "Next Subtitles",
+          "keys": "S",
+          "exec": "fili-video ctl --pid %pid action next-subtitle"
+        }
+      ]
+    },
+    {
+      "label": "View",
+      "children": [
+        {
+          "label": "Full Screen",
+          "keys": "F",
+          "exec": "fili-video ctl --pid %pid action fullscreen"
+        },
+        {
+          "sep": true
+        },
+        {
+          "label": "Debug Logs",
+          "keys": "Ctrl+Shift+L",
+          "exec": "fili-video ctl --pid %pid action debug"
+        }
+      ]
+    }
+  ]
+}

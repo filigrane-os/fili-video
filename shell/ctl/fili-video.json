@@ -1,0 +1,198 @@
+{
+  "v": 1,
+  "app_id": "fili-video",
+  "name": "Cinema",
+  "program": "fili-video",
+  "ctl": "fili-video ctl --pid %pid",
+  "commands": [
+    {
+      "verb": "action",
+      "args": "NAME [ARG]",
+      "summary": "Run a command of the window (the same names as its menu; seek-to takes seconds)",
+      "reads": false
+    },
+    {
+      "verb": "state",
+      "summary": "JSON of the state of the window: the video, position, tracks",
+      "reads": true
+    },
+    {
+      "verb": "actions",
+      "summary": "JSON list of the action names",
+      "reads": true
+    },
+    {
+      "verb": "open",
+      "args": "JSON_PATHS",
+      "summary": "Play these files (a JSON list of paths) in the window",
+      "reads": false
+    }
+  ],
+  "actions": [
+    {
+      "name": "about",
+      "label": "About Cinema"
+    },
+    {
+      "name": "settings",
+      "label": "Settings…"
+    },
+    {
+      "name": "open",
+      "label": "Open…",
+      "keys": "Ctrl+O"
+    },
+    {
+      "name": "add-subtitles",
+      "label": "Add Subtitles File…"
+    },
+    {
+      "name": "show-in-casier",
+      "label": "Show in Casier"
+    },
+    {
+      "name": "copy-path",
+      "label": "Copy Path"
+    },
+    {
+      "name": "close",
+      "label": "Close",
+      "keys": "Ctrl+W"
+    },
+    {
+      "name": "play-pause",
+      "label": "Play or Pause",
+      "keys": "Space"
+    },
+    {
+      "name": "seek-back",
+      "label": "Back 5 Seconds",
+      "keys": "Left"
+    },
+    {
+      "name": "seek-forward",
+      "label": "Forward 5 Seconds",
+      "keys": "Right"
+    },
+    {
+      "name": "seek-back-long",
+      "label": "Back 1 Minute",
+      "keys": "Shift+Left"
+    },
+    {
+      "name": "seek-forward-long",
+      "label": "Forward 1 Minute",
+      "keys": "Shift+Right"
+    },
+    {
+      "name": "seek-to"
+    },
+    {
+      "name": "frame-back",
+      "label": "Previous Frame",
+      "keys": ","
+    },
+    {
+      "name": "frame-forward",
+      "label": "Next Frame",
+      "keys": "."
+    },
+    {
+      "name": "restart",
+      "label": "From the Beginning",
+      "keys": "Home"
+    },
+    {
+      "name": "previous-chapter",
+      "label": "Previous Chapter",
+      "keys": "PgUp"
+    },
+    {
+      "name": "next-chapter",
+      "label": "Next Chapter",
+      "keys": "PgDown"
+    },
+    {
+      "name": "previous-file",
+      "label": "Previous Video",
+      "keys": "Ctrl+Left"
+    },
+    {
+      "name": "next-file",
+      "label": "Next Video",
+      "keys": "Ctrl+Right"
+    },
+    {
+      "name": "volume-up",
+      "label": "Volume Up",
+      "keys": "Up"
+    },
+    {
+      "name": "volume-down",
+      "label": "Volume Down",
+      "keys": "Down"
+    },
+    {
+      "name": "mute",
+      "label": "Mute",
+      "keys": "M"
+    },
+    {
+      "name": "next-audio",
+      "label": "Next Audio Track",
+      "keys": "A"
+    },
+    {
+      "name": "next-subtitle",
+      "label": "Next Subtitles",
+      "keys": "S"
+    },
+    {
+      "name": "speed-down",
+      "label": "Slower",
+      "keys": "["
+    },
+    {
+      "name": "speed-up",
+      "label": "Faster",
+      "keys": "]"
+    },
+    {
+      "name": "speed-reset",
+      "label": "Normal Speed",
+      "keys": "Backspace"
+    },
+    {
+      "name": "fullscreen",
+      "label": "Full Screen",
+      "keys": "F"
+    },
+    {
+      "name": "shortcuts",
+      "label": "Keyboard Shortcuts",
+      "keys": "F1"
+    },
+    {
+      "name": "toggle-header",
+      "label": "Show Header"
+    },
+    {
+      "name": "toggle-footer",
+      "label": "Show Status Bar"
+    },
+    {
+      "name": "debug",
+      "label": "Debug Logs",
+      "keys": "Ctrl+Shift+L"
+    },
+    {
+      "name": "toggle-window-buttons",
+      "label": "Show Window Buttons"
+    },
+    {
+      "name": "window-actions",
+      "label": "Window Actions…",
+      "keys": "Ctrl+Shift+W"
+    }
+  ]
+}

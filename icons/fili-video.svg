@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Cinema (fili-video), a clapperboard in the Filigrane colours: night board, veil and slate stripes on the clapper, sand play mark -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>Cinema</title>
+  <!-- board -->
+  <rect x="10" y="34" width="76" height="50" rx="7" fill="#232b36" stroke="#3c4858" stroke-width="2"/>
+  <!-- clapper, opened a little -->
+  <g transform="rotate(-12 12 30)">
+    <rect x="10" y="16" width="76" height="14" rx="3" fill="#1c222b" stroke="#3c4858" stroke-width="1.5"/>
+    <path d="M22 16.8l-8 12.4M38 16.8l-8 12.4M54 16.8l-8 12.4M70 16.8l-8 12.4M86 16.8l-8 12.4" stroke="#9dbbd6" stroke-width="5" stroke-linecap="butt"/>
+  </g>
+  <!-- top stripe of the board -->
+  <rect x="10" y="34" width="76" height="12" rx="3" fill="#1c222b" stroke="#3c4858" stroke-width="1.5"/>
+  <path d="M24 35l-7 10M40 35l-7 10M56 35l-7 10M72 35l-7 10" stroke="#5f7894" stroke-width="5"/>
+  <!-- hinge -->
+  <circle cx="14" cy="34" r="3" fill="#5f7894" stroke="#3c4858" stroke-width="1"/>
+  <!-- play mark -->
+  <path d="M42 54v20l17-10z" fill="#d2bf92" stroke="#3c4858" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- lines of the slate -->
+  <path d="M20 56h14M20 63h10M66 56h10M68 63h8" stroke="#5f7894" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
