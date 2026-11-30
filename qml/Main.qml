@@ -332,7 +332,7 @@ ApplicationWindow {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 height: FiliTheme.borderWidth
-                color: FiliTheme.border
+                color: FiliTheme.divider
             }
             FiliIconButton {
                 id: openButton
@@ -522,7 +522,7 @@ ApplicationWindow {
                             width: parent.width
                             height: FiliTheme.sideRowHeight
                             radius: FiliTheme.radiusControl
-                            color: rowArea.containsMouse ? FiliTheme.surfaceHover : "transparent"
+                            color: rowArea.containsMouse ? FiliTheme.hoverFill : "transparent"
                             Text {
                                 anchors { left: parent.left; leftMargin: FiliTheme.space2; right: when.left; rightMargin: FiliTheme.space3; verticalCenter: parent.verticalCenter }
                                 text: row.modelData.name
@@ -588,7 +588,7 @@ ApplicationWindow {
             Rectangle {
                 width: parent.width
                 height: FiliTheme.borderWidth
-                color: FiliTheme.border
+                color: FiliTheme.divider
             }
             Text {
                 anchors { left: parent.left; leftMargin: FiliTheme.margin; right: right.left; rightMargin: FiliTheme.space3; verticalCenter: parent.verticalCenter }

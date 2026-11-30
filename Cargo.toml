@@ -1,6 +1,6 @@
 [package]
 name = "fili-video"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Cinema (fili-video): the video player of Filigrane, libmpv under a Qt Quick window like Casier"
 license = "GPL-3.0-or-later"

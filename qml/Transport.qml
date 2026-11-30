@@ -25,7 +25,7 @@ Rectangle {
         visible: !bar.overlay
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: FiliTheme.borderWidth
-        color: FiliTheme.border
+        color: FiliTheme.divider
     }
 
     readonly property var g: ({ play: "", pause: "", vol: "", volLow: "", volOff: "",
