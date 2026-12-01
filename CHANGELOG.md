@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.0
+
+- fili-ui kit v0.9.1 (night ink look): lighter dividers under the header, above the footer and the transport band; the rows of recent files use the kit's hover wash.
+
 ## v0.1.0
 
 First version: the player (phase 1 of `docs/plan-fili-video.md` in filigrane-os/filigrane).
