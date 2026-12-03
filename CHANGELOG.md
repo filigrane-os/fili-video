@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.0
+
+- Named themes (`fili-theme use`, Settings > Appearance) now apply to Cinema: the theme is read by the shared reader of the fili-ui kit.
+- fili-ui kit v0.18.0.
+
 ## v0.2.0
 
 - fili-ui kit v0.9.1 (night ink look): lighter dividers under the header, above the footer and the transport band; the rows of recent files use the kit's hover wash.
