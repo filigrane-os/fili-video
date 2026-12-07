@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- A Minimize button in the header (fili-ui 0.24.0): the window is put aside in the taskbar and comes back to its place (`fili-window`).
+
 ## v0.3.1
 
 - Theme: fili-ui 0.20.0 (the theme's colours by name, secondary and info roles).
