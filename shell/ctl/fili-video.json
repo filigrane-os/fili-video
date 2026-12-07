@@ -51,6 +51,10 @@
       "label": "Show in Casier"
     },
     {
+      "name": "share",
+      "label": "Share…"
+    },
+    {
       "name": "copy-path",
       "label": "Copy Path"
     },
