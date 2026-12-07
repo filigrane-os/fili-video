@@ -60,5 +60,4 @@ mod tests {
         assert!(window_layers("header", "[window]\nheader = false\n", "", &on), "the last flag counts");
         assert!(window_layers("header", "[window]\nheader = maybe\n", "", &none), "an invalid value is ignored");
     }
-
 }
