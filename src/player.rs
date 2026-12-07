@@ -4,6 +4,7 @@
 // times its frames, and its update callback asks the window for a new frame from the interface thread. The video sits in the
 // rectangle the QML gives (`setMargins`), the bands of the window are drawn over the rest. mpv's events (properties observed,
 // file loaded, end of file, its log) are read on the interface thread after its wakeup callback.
+use crate::thumbs;
 use crate::{mpv, state};
 use cxx_qt::{ConnectionType, CxxQtType, Threading};
 use cxx_qt_lib::QString;
@@ -76,6 +77,8 @@ pub mod qobject {
         #[qproperty(i32, entries, READ, NOTIFY = changed)]
         // Where the video started again (the position remembered from last time), 0 when it starts at the beginning
         #[qproperty(f64, resumed, READ, NOTIFY = changed)]
+        // The picture asked for the seek bar (a file URL), empty when there is none
+        #[qproperty(QString, preview, READ, NOTIFY = preview_changed)]
         type Player = super::PlayerRust;
 
         #[qsignal]
@@ -83,6 +86,9 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "positionChanged"]
         fn position_changed(self: Pin<&mut Player>);
+        #[qsignal]
+        #[cxx_name = "previewChanged"]
+        fn preview_changed(self: Pin<&mut Player>);
         // A file could not be played (the text of mpv)
         #[qsignal]
         fn failed(self: Pin<&mut Player>, message: &QString);
@@ -105,6 +111,10 @@ pub mod qobject {
         // `how`: "relative", "absolute" (exact), "keyframes" (absolute, to the nearest keyframe: fast, while dragging)
         #[qinvokable]
         fn seek(self: Pin<&mut Player>, seconds: f64, how: &QString);
+        // The pointer is at `seconds` on the seek bar: `preview` follows (local files with a picture only)
+        #[qinvokable]
+        #[cxx_name = "requestPreview"]
+        fn request_preview(self: Pin<&mut Player>, seconds: f64);
         #[qinvokable]
         #[cxx_name = "frameStep"]
         fn frame_step(self: Pin<&mut Player>, forward: bool);
@@ -167,6 +177,8 @@ pub struct PlayerRust {
     entry: i32,
     entries: i32,
     resumed: f64,
+    preview: QString,
+    previews: Option<std::sync::mpsc::Sender<(String, u32)>>,
     window: *mut qobject::QQuickWindow,
     mpv: Option<mpv::Handle>,
     // Commands waiting for the render context: a file loaded before it exists would play without its picture
@@ -201,6 +213,8 @@ impl Default for PlayerRust {
             entry: -1,
             entries: 0,
             resumed: 0.0,
+            preview: QString::default(),
+            previews: None,
             window: std::ptr::null_mut(),
             mpv: None,
             ready: Arc::new(AtomicBool::new(false)),
@@ -597,7 +611,9 @@ impl qobject::Player {
                         me.ended = false;
                         me.playing_path = path.clone();
                         me.resumed = resume.unwrap_or(0.0);
+                        me.preview = QString::default();
                     }
+                    self.as_mut().preview_changed();
                     if let Some(s) = resume {
                         h.command(&["seek", &format!("{s:.3}"), "absolute"]);
                         log::info!("{path}: resumed at {s:.0} s");
@@ -717,6 +733,31 @@ impl qobject::Player {
         }
     }
 
+    pub fn request_preview(mut self: Pin<&mut Self>, seconds: f64) {
+        let path = self.playing_path.clone();
+        if path.is_empty() || path.contains("://") || self.width == 0 || self.duration <= 0.0 {
+            return;
+        }
+        if self.previews.is_none() {
+            let thread = self.qt_thread();
+            let sender = thumbs::start(thumbs::folder(), move |path, file| {
+                let (path, url) = (path.to_string(), format!("file://{}", file.display()));
+                let _ = thread.queue(move |mut player| {
+                    // Another video since the request: its picture is not wanted
+                    if player.playing_path == path {
+                        player.as_mut().rust_mut().preview = QString::from(&url);
+                        player.preview_changed();
+                    }
+                });
+            });
+            self.as_mut().rust_mut().previews = Some(sender);
+        }
+        let at = thumbs::bucket(seconds, self.duration);
+        if let Some(sender) = &self.previews {
+            let _ = sender.send((path, at));
+        }
+    }
+
     pub fn frame_step(mut self: Pin<&mut Self>, forward: bool) {
         self.as_mut().run(&[if forward { "frame-step" } else { "frame-back-step" }]);
     }
@@ -780,6 +821,8 @@ impl qobject::Player {
     }
 
     pub fn shutdown(mut self: Pin<&mut Self>) {
+        self.as_mut().rust_mut().previews = None;
+        let _ = std::fs::remove_dir_all(thumbs::folder());
         if !self.playing_path.is_empty() {
             let keep = if self.ended { None } else { state::worth_keeping(self.position, self.duration) };
             state::remember(&self.playing_path, keep);

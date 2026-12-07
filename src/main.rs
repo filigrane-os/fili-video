@@ -12,6 +12,7 @@ mod mpv;
 mod player;
 mod state;
 mod theme;
+mod thumbs;
 mod window;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};

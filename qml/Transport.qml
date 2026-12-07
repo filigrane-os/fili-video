@@ -1,4 +1,4 @@
-// Transport band of Cinema, under the picture: play / pause, the time, the seek bar (chapters marked on it, the time under the
+// Transport band of Cinema, under the picture: play / pause, the time, the seek bar (chapters marked on it, the picture and time under the
 // pointer, a drag shows the picture at once and seeks exactly on release), the remaining time, the volume, the tracks and full
 // screen. A band of the window (`background`, a line above) in a window; over the picture, translucent, in full screen.
 import QtQuick
@@ -120,7 +120,7 @@ Rectangle {
             border.width: FiliTheme.borderWidth
             border.color: FiliTheme.border
         }
-        // Time (and chapter) under the pointer
+        // Picture, time and chapter under the pointer
         Rectangle {
             id: bubble
             visible: bar.hasMedia && (area.containsMouse || seek.pressed)
@@ -132,17 +132,32 @@ Rectangle {
                         name = c.title || "";
                 return name;
             }
+            readonly property bool pictured: picture.status === Image.Ready
+            onAtChanged: if (visible) bar.player.requestPreview(at)
+            onVisibleChanged: if (visible) bar.player.requestPreview(at)
             x: Math.max(-seek.x + FiliTheme.space1, Math.min(at / seek.duration * track.width - width / 2, bar.width - seek.x - width - FiliTheme.space1))
             y: -height - FiliTheme.space1
-            width: bubbleText.implicitWidth + 2 * FiliTheme.space2
-            height: bubbleText.implicitHeight + FiliTheme.space1 * 2
+            // With a picture the bubble takes its width (the chapter name is elided), else the width of the text
+            width: (pictured ? picture.width : Math.min(bubbleText.implicitWidth, bar.width - 4 * FiliTheme.space2)) + 2 * FiliTheme.space2
+            height: bubbleText.implicitHeight + (pictured ? picture.height + FiliTheme.space2 : 0) + FiliTheme.space1 * 2
             radius: FiliTheme.radiusControl
             color: FiliTheme.surface
             border.width: FiliTheme.borderWidth
             border.color: FiliTheme.border
+            Image {
+                id: picture
+                visible: bubble.pictured
+                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: FiliTheme.space2 }
+                source: bar.player.preview
+                // The one before stays until the next is read
+                retainWhileLoading: true
+                asynchronous: true
+            }
             Text {
                 id: bubbleText
-                anchors.centerIn: parent
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: FiliTheme.space1 }
+                width: Math.min(implicitWidth, bubble.width - 2 * FiliTheme.space2)
+                elide: Text.ElideRight
                 text: bar.host.clock(bubble.at) + (bubble.chapterName !== "" ? "  ·  " + bubble.chapterName : "")
                 font.family: FiliTheme.font
                 font.pixelSize: FiliTheme.sizeSmall

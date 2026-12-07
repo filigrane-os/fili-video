@@ -84,6 +84,7 @@ pub const END_ERROR: c_int = 4;
 unsafe extern "C" {
     pub fn mpv_create() -> *mut c_void;
     pub fn mpv_initialize(h: *mut c_void) -> c_int;
+    pub fn mpv_terminate_destroy(h: *mut c_void);
     pub fn mpv_set_option_string(h: *mut c_void, name: *const c_char, value: *const c_char) -> c_int;
     pub fn mpv_set_property_string(h: *mut c_void, name: *const c_char, value: *const c_char) -> c_int;
     pub fn mpv_get_property_string(h: *mut c_void, name: *const c_char) -> *mut c_char;
