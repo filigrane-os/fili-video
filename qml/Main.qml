@@ -163,6 +163,8 @@ ApplicationWindow {
         items.push({ id: "speed", label: Fili.tr("Speed"), children: speeds.map(s => ({ id: "speed:" + s, label: "×" + s, checked: Math.abs(s - player.speed) < 0.01 })) });
         if (chapters.length > 0)
             items.push({ id: "chapters", label: Fili.tr("Chapters"), children: chapters.map((c, i) => ({ id: "chapter:" + i, label: (i + 1) + ". " + (c.title || clock(c.time)), checked: i === player.chapter })) });
+        if (actions["share"].on())
+            items.push({ id: "share", label: Fili.tr("Share…") });
         menu.open(x, y, items);
     }
 
@@ -173,6 +175,7 @@ ApplicationWindow {
         "open": { on: () => true, run: () => openDialog.open() },
         "add-subtitles": { on: () => player.loaded, run: () => subtitlesDialog.open() },
         "show-in-casier": { on: () => player.path !== "" && !player.path.includes("://"), run: () => Fili.reveal(player.path) },
+        "share": { on: () => player.path !== "" && !player.path.includes("://") && Fili.shareAvailable(), run: () => shareSheet.open([player.path]) },
         "copy-path": { on: () => player.path !== "", run: () => { Fili.copyText(player.path); win.notify(Fili.tr("Path copied")); } },
         "close": { on: () => true, run: () => win.quit() },
         "play-pause": { on: () => player.loaded, run: () => player.togglePause() },
@@ -660,6 +663,7 @@ ApplicationWindow {
                     win.runAction(id);
             }
         }
+        FiliShareSheet { id: shareSheet }
         FiliAboutCard {
             id: aboutCard
             appName: "Cinema"

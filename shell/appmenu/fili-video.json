@@ -48,6 +48,10 @@
           "exec": "fili-video ctl --pid %pid action add-subtitles"
         },
         {
+          "label": "Share…",
+          "exec": "fili-video ctl --pid %pid action share"
+        },
+        {
           "sep": true
         },
         {
