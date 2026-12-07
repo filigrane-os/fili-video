@@ -1,9 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- The seek bar shows the picture under the pointer, above its time and chapter.
-
 ## 0.5.0
 
 - Share…: send the file being played to an application (Facteur, Conversations), by Bluetooth or LocalSend.
