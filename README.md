@@ -3,16 +3,35 @@
 The video player of Filigrane: **libmpv** draws the picture under a Qt Quick window (Rust, cxx-qt, the `fili-ui` kit) with the
 anatomy of every Filigrane application: header, footer, menu in the fili-bar, `ctl` commands, Lia.
 
-- Open a file (argument, File > Open, drag and drop), play / pause, a seek bar with the chapters on it and the time under the
-  pointer, volume, full screen (the controls and the pointer go away), frame by frame, speed, audio and subtitle tracks (a
-  subtitle file dropped on the window joins the video), chapters, several files in a row.
-- **Picks up where you stopped**: the position of each video is remembered (`~/.local/state/filigrane/fili-video/positions`),
-  and the empty window lists the videos left on the way.
+## Features
+
+- Open a file (argument, File > Open, drag and drop); a second launch plays in the open window; several files in a row.
+- Play, pause, from the beginning, 5 s and 1 min jumps, frame by frame, speed, volume and mute.
+- Seek bar with the chapters on it and, under the pointer, the picture, the time and the chapter.
+- Full screen, where the controls and the pointer go away.
+- Audio and subtitle tracks, chapters; a subtitle file dropped on the window joins the video.
+- **Picks up where you stopped**: each position is remembered (`~/.local/state/filigrane/fili-video/positions`) and the empty
+  window lists the videos left on the way.
 - Hardware decoding (VA-API, zero copy) by default; the footer says when the processor decodes instead.
-- This window renders on the GPU (OpenGL); the Filigrane session renders every other Qt Quick window in software.
+- Share, Show in Casier, Copy Path. Videos of Carnet notes open here.
 - Keyboard: Space, ← / → (5 s), Shift+← / → (1 min), ↑ / ↓ volume, M, F, `,` / `.` frame by frame, PgUp / PgDown chapters,
   `[` / `]` speed, A / S tracks, F1 the whole list.
-- Menu in the fili-bar (`shell/appmenu/fili-video.json`) driven by `fili-video ctl --pid PID action NAME`; `fili-video ctl state`.
+- `fili-video ctl state` says what plays and where.
+
+This window renders on the GPU (OpenGL); the Filigrane session renders the other Qt Quick windows in software.
+
+## On the Filigrane desktop
+
+- The whole menu of the window, shortcuts included, in the global menu of the fili-bar.
+- **`ctl`**: `fili-video ctl …` drives the open window with named commands, listed in `shell/ctl/` (`fili-api show fili-video`) and
+  checked against the code by the CI. Scripts and the assistant call a command by its name instead of reading screenshots or
+  simulating keystrokes: faster, more reliable, and far fewer tokens.
+- **Lia** (optional): the button of the header, "Ask Lia…" in the menu or Mod+Ctrl+Y opens a session scoped to this
+  application, which already knows its commands.
+- Named themes, light, dark and accent followed live; header and status bar can be hidden; window buttons, window actions
+  panel and Minimize.
+- Debug panel (Ctrl+Shift+L) and log; a real bug becomes an incident (nothing is reported without your agreement).
+- About card, French translation, optional settings in `~/.config/filigrane/fili-video.toml`.
 
 Settings: `~/.config/filigrane/fili-video.toml` (`[video] hwdec`, theme keys), opened by Cinema > Settings….
 
