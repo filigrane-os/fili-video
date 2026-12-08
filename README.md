@@ -1,5 +1,7 @@
 # Cinema (fili-video)
 
+<p align="center"><img src="docs/screenshot.png" alt="Cinema: a video playing" width="820"></p>
+
 The video player of Filigrane: **libmpv** draws the picture under a Qt Quick window (Rust, cxx-qt, the `fili-ui` kit) with the
 anatomy of every Filigrane application: header, footer, menu in the fili-bar, `ctl` commands, Lia.
 
