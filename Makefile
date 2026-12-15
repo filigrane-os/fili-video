@@ -56,7 +56,7 @@ uninstall:
 	rm -f $(DESTDIR)$(DATADIR)/applications/fili-video.desktop
 	rm -f $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/fili-video.svg
 	rm -rf $(DESTDIR)$(DATADIR)/licenses/fili-video
-	rm -f $(DESTDIR)$(DATADIR)/filigrane/shell/ctl/fili-video.json $(DESTDIR)$(DATADIR)/filigrane/shell/appmenu/fili-video.json $(DESTDIR)$(DATADIR)/filigrane/shell/lia/fili-video.md
+	rm -f $(DESTDIR)$(DATADIR)/filigrane/shell/ctl/fili-video.json $(DESTDIR)$(DATADIR)/filigrane/shell/appmenu/fili-video.json $(DESTDIR)$(DATADIR)/filigrane/shell/lia/fili-video.md $(DESTDIR)$(DATADIR)/filigrane/shell/firewall/fili-video.toml
 
 # Development. `make dev` builds without link-time optimisation (target/fast); `make run` starts that build with the QML read from the source folders (this one and ../fili-ui),
 # so after a change of a .qml file just run it again, no build. `make run ARGS=...`.
