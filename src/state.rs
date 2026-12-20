@@ -1,6 +1,7 @@
 // State of use of Cinema, in its own folder ~/.local/state/filigrane/fili-video/: `ui` (small choices of the interface, `key=value`
 // lines: volume, window buttons, height of the Debug panel) and `positions` (where each video stopped, so that it starts there
 // again: `seconds<TAB>when<TAB>path` lines, the most recent first, at most KEEP of them).
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
 const KEEP: usize = 500;
@@ -76,7 +77,10 @@ pub fn with_position(text: &str, path: &str, seconds: Option<f64>, now: u64) -> 
         list.insert(0, (s, now, path.replace(['\n', '\t'], " ")));
     }
     list.truncate(KEEP);
-    list.iter().map(|(s, t, p)| format!("{s:.1}\t{t}\t{p}\n")).collect()
+    list.iter().fold(String::new(), |mut out, (s, t, p)| {
+        let _ = writeln!(out, "{s:.1}\t{t}\t{p}");
+        out
+    })
 }
 
 pub fn position(path: &str) -> Option<f64> {
@@ -84,7 +88,7 @@ pub fn position(path: &str) -> Option<f64> {
 }
 
 pub fn remember(path: &str, seconds: Option<f64>) {
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let text = with_position(&std::fs::read_to_string(dir().join("positions")).unwrap_or_default(), path, seconds, now);
     write("positions", &text);
 }

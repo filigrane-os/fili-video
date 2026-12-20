@@ -155,6 +155,8 @@ pub mod qobject {
     impl cxx_qt::Threading for Player {}
 }
 
+// Independent properties shown in QML, not a state machine
+#[allow(clippy::struct_excessive_bools)]
 pub struct PlayerRust {
     path: QString,
     title: QString,
@@ -257,10 +259,13 @@ enum Value {
     Text(String),
 }
 
+/// The value of a property change. Safety: `p` comes from a mpv event not yet released (the next `mpv_wait_event`).
 unsafe fn value_of(p: &mpv::EventProperty) -> Value {
     if p.data.is_null() {
         return Value::None;
     }
+    // SAFETY: mpv points `data` at a value of the type `format` names (client.h, mpv_event_property), alive until the next
+    // wait; a string is NUL-terminated
     unsafe {
         match p.format {
             mpv::FORMAT_FLAG => Value::Flag(*(p.data as *const i32) != 0),
@@ -279,6 +284,17 @@ fn hwdec_setting() -> String {
     if v.is_empty() { "vaapi".into() } else { v }
 }
 
+/// A size of the window in device pixels (`as` saturates: a window is far smaller than `i32::MAX`)
+#[allow(clippy::cast_possible_truncation)]
+fn device_pixels(logical: i32, dpr: f64) -> i32 {
+    (f64::from(logical) * dpr).round() as i32
+}
+
+/// A number of mpv in a Qt property: out-of-range values saturate
+fn saturate(i: i64) -> i32 {
+    i32::try_from(i).unwrap_or(if i < 0 { i32::MIN } else { i32::MAX })
+}
+
 struct Render {
     mpv: mpv::Handle,
     ctx: *mut c_void,
@@ -287,13 +303,18 @@ struct Render {
     shared: Arc<AtomicPtr<c_void>>,
     gl: Option<GlReset>,
 }
+// SAFETY: the raw pointers are mpv's render context (only used on the render thread, mpv allows the move) and boxes the
+// render thread owns; the handle is thread safe
 unsafe impl Send for Render {}
 
 extern "C" fn proc_address(_: *mut c_void, name: *const c_char) -> *mut c_void {
+    // SAFETY: mpv passes a NUL-terminated function name; eglGetProcAddress only reads it
     unsafe { mpv::eglGetProcAddress(name) }
 }
 
 extern "C" fn call_back(data: *mut c_void) {
+    // SAFETY: every callback is registered with a pointer to a Box<dyn Fn() + Send> that outlives the registration (leaked
+    // for the wakeup callback, owned by Render for the update callback)
     unsafe { (*(data as *const Box<dyn Fn() + Send>))() }
 }
 
@@ -313,6 +334,8 @@ struct GlReset {
 
 impl GlReset {
     fn load() -> Option<GlReset> {
+        // SAFETY (these blocks): NUL-terminated names; a non-null address from EGL is the OpenGL function of that name, whose
+        // C signature the transmuted type matches
         let f = |name: &std::ffi::CStr| unsafe { mpv::eglGetProcAddress(name.as_ptr()) };
         let (d, c, m) = (f(c"glDisable"), f(c"glColorMask"), f(c"glDepthMask"));
         if d.is_null() || c.is_null() || m.is_null() {
@@ -336,6 +359,8 @@ impl GlReset {
         const SCISSOR_TEST: u32 = 0x0C11;
         const BLEND: u32 = 0x0BE2;
         const CULL_FACE: u32 = 0x0B44;
+        // SAFETY: OpenGL functions loaded by `load`, called on the render thread with Qt's context current (between
+        // begin/end_external_commands)
         unsafe {
             for cap in [DEPTH_TEST, STENCIL_TEST, SCISSOR_TEST, BLEND, CULL_FACE] {
                 (self.disable)(cap);
@@ -356,25 +381,23 @@ impl Render {
     fn draw(&mut self, w: Pin<&mut qobject::QQuickWindow>) {
         let mut w = w;
         let dpr = w.effective_device_pixel_ratio();
-        let mut fbo = mpv::GlFbo {
-            fbo: 0,
-            w: (w.width() as f64 * dpr).round() as i32,
-            h: (w.height() as f64 * dpr).round() as i32,
-            internal_format: 0,
-        };
+        let mut fbo =
+            mpv::GlFbo { fbo: 0, w: device_pixels(w.width(), dpr), h: device_pixels(w.height(), dpr), internal_format: 0 };
         w.as_mut().begin_external_commands();
+        // SAFETY: render thread with the context current; every parameter array ends with a zero entry and points at locals
+        // alive for the call; `ctx` is created once here and the update callback gets a Box Render owns
         unsafe {
             if self.ctx.is_null() {
                 let mut init = mpv::GlInit { get_proc_address: proc_address, ctx: std::ptr::null_mut() };
                 let api = c"opengl";
                 let mut params = [
                     mpv::Param { kind: mpv::RENDER_API_TYPE, data: api.as_ptr() as *mut c_void },
-                    mpv::Param { kind: mpv::RENDER_OPENGL_INIT, data: (&mut init as *mut mpv::GlInit).cast() },
+                    mpv::Param { kind: mpv::RENDER_OPENGL_INIT, data: (&raw mut init).cast() },
                     // A Wayland display lets mpv map the VA-API surfaces straight into OpenGL (no copy)
                     mpv::Param { kind: mpv::RENDER_WL_DISPLAY, data: mpv::wl_display_connect(std::ptr::null()) },
                     mpv::Param { kind: 0, data: std::ptr::null_mut() },
                 ];
-                let r = mpv::mpv_render_context_create(&mut self.ctx, self.mpv.0, params.as_mut_ptr());
+                let r = mpv::mpv_render_context_create(&raw mut self.ctx, self.mpv.0, params.as_mut_ptr());
                 if r < 0 {
                     log::error!("no video: mpv could not draw with OpenGL ({})", mpv::error_text(r));
                     self.ctx = std::ptr::null_mut();
@@ -383,11 +406,7 @@ impl Render {
                 }
                 log::info!("video drawn by mpv with OpenGL");
                 self.shared.store(self.ctx, Ordering::Release);
-                mpv::mpv_render_context_set_update_callback(
-                    self.ctx,
-                    call_back,
-                    (&mut *self.notify as *mut Box<dyn Fn() + Send>).cast(),
-                );
+                mpv::mpv_render_context_set_update_callback(self.ctx, call_back, (&raw mut *self.notify).cast());
                 (self.ready)();
             }
             if self.gl.is_none() {
@@ -399,8 +418,8 @@ impl Render {
             mpv::mpv_render_context_update(self.ctx);
             let mut flip: i32 = 1;
             let mut params = [
-                mpv::Param { kind: mpv::RENDER_OPENGL_FBO, data: (&mut fbo as *mut mpv::GlFbo).cast() },
-                mpv::Param { kind: mpv::RENDER_FLIP_Y, data: (&mut flip as *mut i32).cast() },
+                mpv::Param { kind: mpv::RENDER_OPENGL_FBO, data: (&raw mut fbo).cast() },
+                mpv::Param { kind: mpv::RENDER_FLIP_Y, data: (&raw mut flip).cast() },
                 mpv::Param { kind: 0, data: std::ptr::null_mut() },
             ];
             mpv::mpv_render_context_render(self.ctx, params.as_mut_ptr());
@@ -427,7 +446,7 @@ impl qobject::Player {
                 log::warn!("mpv {}: {}", args.join(" "), mpv::error_text(r));
             }
         } else {
-            self.as_mut().rust_mut().waiting.push(args.iter().map(|a| a.to_string()).collect());
+            self.as_mut().rust_mut().waiting.push(args.iter().map(std::string::ToString::to_string).collect());
         }
     }
 
@@ -437,21 +456,20 @@ impl qobject::Player {
         }
     }
 
+    // One setup in order: mpv, its callbacks, then the window's signals (short names: handle, thread, window)
+    #[allow(clippy::too_many_lines, clippy::many_single_char_names)]
     unsafe fn attach(mut self: Pin<&mut Self>, window: *mut qobject::QQuickWindow) {
         if self.mpv.is_some() {
             return;
         }
         let thread = self.qt_thread();
         self.as_mut().rust_mut().window = window;
-        let h = unsafe {
-            // mpv wants the C locale for numbers; Qt set the user's
-            libc::setlocale(libc::LC_NUMERIC, c"C".as_ptr());
-            mpv::Handle(mpv::mpv_create())
-        };
-        if h.0.is_null() {
+        // mpv wants the C locale for numbers; Qt set the user's
+        crate::sys::numeric_c_locale();
+        let Some(h) = mpv::Handle::create() else {
             log::error!("mpv could not start");
             return;
-        }
+        };
         let volume: f64 = state::ui("volume").parse().unwrap_or(100.0);
         let muted = state::ui("mute") == "1";
         for (k, v) in [
@@ -476,11 +494,12 @@ impl qobject::Player {
                 log::warn!("mpv option {k}={v} refused");
             }
         }
-        let r = unsafe { mpv::mpv_initialize(h.0) };
+        let r = h.initialize();
         if r < 0 {
             log::error!("mpv could not start: {}", mpv::error_text(r));
             return;
         }
+        // SAFETY: a live handle and a static NUL-terminated level
         unsafe { mpv::mpv_request_log_messages(h.0, c"warn".as_ptr()) };
         for (id, name, format) in OBSERVED {
             h.observe(*id, name, *format);
@@ -496,16 +515,19 @@ impl qobject::Player {
         let t = thread.clone();
         let wake: Box<Box<dyn Fn() + Send>> = Box::new(Box::new(move || {
             if !queued.swap(true, Ordering::AcqRel) {
-                let _ = t.queue(|p| p.drain());
+                let _ = t.queue(qobject::Player::drain);
             }
         }));
+        // SAFETY: the box is leaked, so the pointer stays valid for as long as mpv may call back
         unsafe { mpv::mpv_set_wakeup_callback(h.0, call_back, Box::into_raw(wake).cast()) };
 
         // A new picture: the window draws again (on the interface thread)
         let t = thread.clone();
         let notify: Box<dyn Fn() + Send> = Box::new(move || {
             let _ = t.queue(|player| {
+                // SAFETY: the window QML gave `attach` outlives the player item, and Qt objects are never moved
                 if let Some(w) = unsafe { player.window.as_mut() } {
+                    // SAFETY: as above
                     unsafe { Pin::new_unchecked(w) }.update();
                 }
             });
@@ -531,7 +553,9 @@ impl qobject::Player {
             shared: Arc::new(AtomicPtr::default()),
             gl: None,
         };
+        // SAFETY: `attach` is called from QML with the item's window (or null), which outlives the item
         let Some(w) = (unsafe { window.as_mut() }) else { return };
+        // SAFETY: Qt objects are never moved
         let mut w = unsafe { Pin::new_unchecked(w) };
         // mpv times its frames from the swaps of the window
         let swap = render.shared.clone();
@@ -540,6 +564,7 @@ impl qobject::Player {
                 move |_| {
                     let c = swap.load(Ordering::Acquire);
                     if !c.is_null() {
+                        // SAFETY: a render context published once created (it lives as long as the window renders)
                         unsafe { mpv::mpv_render_context_report_swap(c) }
                     }
                 },
@@ -549,20 +574,23 @@ impl qobject::Player {
         // FILI_VIDEO_TRACE: the colour at the middle of the finished frame, on stderr (a check of the composition without a screenshot)
         if std::env::var_os("FILI_VIDEO_TRACE").is_some() {
             type ReadPixels = unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, *mut c_void);
+            // SAFETY: a static NUL-terminated name
             let rp = unsafe { mpv::eglGetProcAddress(c"glReadPixels".as_ptr()) };
             if !rp.is_null() {
+                // SAFETY: the address of glReadPixels, whose C signature ReadPixels matches
                 let rp: ReadPixels = unsafe { std::mem::transmute(rp) };
                 let mut n = 0u32;
                 w.as_mut()
                     .connect_after_rendering(
                         move |w| {
                             n += 1;
-                            if n % 30 == 0 || n < 4 {
+                            if n.is_multiple_of(30) || n < 4 {
                                 let dpr = w.effective_device_pixel_ratio();
-                                let (x, y) = ((w.width() as f64 * dpr / 2.0) as i32, (w.height() as f64 * dpr / 2.0) as i32);
+                                let (x, y) = (device_pixels(w.width(), dpr) / 2, device_pixels(w.height(), dpr) / 2);
                                 let mut px = [0u8; 4];
+                                // SAFETY: render thread with the context current; 1x1 RGBA bytes fit `px`
                                 unsafe { rp(x, y, 1, 1, 0x1908, 0x1401, px.as_mut_ptr().cast()) };
-                                eprintln!("centre pixel {:?}", px);
+                                eprintln!("centre pixel {px:?}");
                             }
                         },
                         ConnectionType::DirectConnection,
@@ -580,11 +608,12 @@ impl qobject::Player {
         let Some(h) = self.handle() else { return };
         let mut changed = false;
         loop {
+            // SAFETY: a live handle, events read on this thread only; the event lives until the next wait
             let ev = unsafe { &*mpv::mpv_wait_event(h.0, 0.0) };
             match ev.event_id {
-                mpv::EVENT_NONE => break,
-                mpv::EVENT_SHUTDOWN => break,
+                mpv::EVENT_NONE | mpv::EVENT_SHUTDOWN => break,
                 mpv::EVENT_LOG_MESSAGE => {
+                    // SAFETY: for this event id `data` is a mpv_event_log_message (client.h)
                     let m = unsafe { &*(ev.data as *const mpv::EventLogMessage) };
                     let text = format!("mpv/{}: {}", mpv::text(m.prefix), mpv::text(m.text).trim_end());
                     match mpv::text(m.level).as_str() {
@@ -593,10 +622,12 @@ impl qobject::Player {
                     }
                 }
                 mpv::EVENT_PROPERTY_CHANGE => {
+                    // SAFETY: for this event id `data` is a mpv_event_property, alive until the next wait
                     let p = unsafe { &*(ev.data as *const mpv::EventProperty) };
+                    // SAFETY: as above
                     let v = unsafe { value_of(p) };
                     if ev.reply_userdata == 1 {
-                        self.as_mut().on_position(v);
+                        self.as_mut().on_position(&v);
                     } else {
                         self.as_mut().on_property(ev.reply_userdata, v);
                         changed = true;
@@ -609,7 +640,7 @@ impl qobject::Player {
                         let mut me = self.as_mut().rust_mut();
                         me.loaded = true;
                         me.ended = false;
-                        me.playing_path = path.clone();
+                        me.playing_path.clone_from(&path);
                         me.resumed = resume.unwrap_or(0.0);
                         me.preview = QString::default();
                     }
@@ -622,6 +653,7 @@ impl qobject::Player {
                     changed = true;
                 }
                 mpv::EVENT_END_FILE => {
+                    // SAFETY: for this event id `data` is a mpv_event_end_file (client.h)
                     let e = unsafe { &*(ev.data as *const mpv::EventEndFile) };
                     // Watched to the end: next time it starts from the beginning
                     let keep = if e.reason == mpv::END_EOF { None } else { state::worth_keeping(self.position, self.duration) };
@@ -638,6 +670,8 @@ impl qobject::Player {
                     me.loaded = false;
                     changed = true;
                 }
+                // Named: the events known to need nothing
+                #[allow(clippy::match_same_arms)]
                 mpv::EVENT_VIDEO_RECONFIG | mpv::EVENT_START_FILE | mpv::EVENT_PLAYBACK_RESTART => {}
                 _ => {}
             }
@@ -647,11 +681,8 @@ impl qobject::Player {
         }
     }
 
-    fn on_position(mut self: Pin<&mut Self>, v: Value) {
-        let pos = match v {
-            Value::Double(d) => d,
-            _ => return,
-        };
+    fn on_position(mut self: Pin<&mut Self>, v: &Value) {
+        let &Value::Double(pos) = v else { return };
         // A tenth of a second is enough for the bar and the clock: fewer bindings to evaluate during playback
         if (pos - self.position).abs() >= 0.1 || pos < 0.1 {
             self.as_mut().rust_mut().position = pos;
@@ -674,16 +705,16 @@ impl qobject::Player {
             (7, _) => me.title = QString::default(),
             (8, _) => me.tracks = QString::from(&Some(get("track-list")).filter(|t| !t.is_empty()).unwrap_or("[]".into())),
             (9, _) => me.chapters = QString::from(&Some(get("chapter-list")).filter(|t| !t.is_empty()).unwrap_or("[]".into())),
-            (10, Value::Int(i)) => me.chapter = i as i32,
+            (10, Value::Int(i)) => me.chapter = saturate(i),
             (10, _) => me.chapter = -1,
             (11, Value::Text(t)) => me.hwdec = QString::from(&t),
             (11, _) => me.hwdec = QString::default(),
             (12, Value::Flag(b)) => me.ended = b,
-            (13, Value::Int(i)) => me.entry = i as i32,
-            (14, Value::Int(i)) => me.entries = i as i32,
-            (15, Value::Int(i)) => me.width = i as i32,
+            (13, Value::Int(i)) => me.entry = saturate(i),
+            (14, Value::Int(i)) => me.entries = saturate(i),
+            (15, Value::Int(i)) => me.width = saturate(i),
             (15, _) => me.width = 0,
-            (16, Value::Int(i)) => me.height = i as i32,
+            (16, Value::Int(i)) => me.height = saturate(i),
             (16, _) => me.height = 0,
             (17, Value::Text(t)) => me.codec = QString::from(&t),
             (17, _) => me.codec = QString::default(),

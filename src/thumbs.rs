@@ -14,6 +14,8 @@ const IDLE: Duration = Duration::from_secs(20);
 const WAIT: Duration = Duration::from_secs(3);
 
 /// The time whose picture stands for `seconds`: 200 pictures at most over the video, never closer than a second
+// Seconds of a video: non-negative and far below u32::MAX (`as` saturates anyway)
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 pub fn bucket(seconds: f64, duration: f64) -> u32 {
     let step = (duration / 200.0).max(1.0);
     ((seconds.max(0.0) / step).floor() * step) as u32
@@ -21,7 +23,7 @@ pub fn bucket(seconds: f64, duration: f64) -> u32 {
 
 /// Where this process writes its pictures (tmpfs of the session)
 pub fn folder() -> PathBuf {
-    let base = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let base = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
     base.join(format!("fili-video-previews-{}", std::process::id()))
 }
 
@@ -35,8 +37,8 @@ struct Engine {
 fn arrived(h: mpv::Handle) -> bool {
     let end = Instant::now() + WAIT;
     while Instant::now() < end {
-        // SAFETY: the handle lives, and only this thread reads its events
-        match unsafe { (*mpv::mpv_wait_event(h.0, 0.1)).event_id } {
+        // Only this thread reads the events of the handle
+        match h.wait_event_id(0.1) {
             mpv::EVENT_PLAYBACK_RESTART => return true,
             mpv::EVENT_END_FILE | mpv::EVENT_SHUTDOWN => return false,
             _ => {}
@@ -47,11 +49,8 @@ fn arrived(h: mpv::Handle) -> bool {
 
 impl Engine {
     fn new(path: &str) -> Option<Engine> {
-        // SAFETY: a new handle, destroyed in Drop
-        let h = mpv::Handle(unsafe { mpv::mpv_create() });
-        if h.0.is_null() {
-            return None;
-        }
+        // Destroyed in Drop
+        let h = mpv::Handle::create()?;
         for (k, v) in [
             ("config", "no"),
             ("load-scripts", "no"),
@@ -73,8 +72,7 @@ impl Engine {
             h.option(k, v);
         }
         let engine = Engine { mpv: h, path: path.to_string(), cache: HashMap::new() };
-        // SAFETY: the handle was just created
-        if unsafe { mpv::mpv_initialize(h.0) } < 0 || h.command(&["loadfile", path]) < 0 || !arrived(h) {
+        if h.initialize() < 0 || h.command(&["loadfile", path]) < 0 || !arrived(h) {
             return None;
         }
         Some(engine)
@@ -99,8 +97,8 @@ impl Engine {
 
 impl Drop for Engine {
     fn drop(&mut self) {
-        // SAFETY: the only user of this handle
-        unsafe { mpv::mpv_terminate_destroy(self.mpv.0) };
+        // The only user of this handle
+        self.mpv.destroy();
         for f in self.cache.values() {
             let _ = std::fs::remove_file(f);
         }
@@ -159,8 +157,7 @@ mod tests {
     #[test]
     fn a_picture_is_written_and_removed() {
         // mpv wants the C locale for numbers
-        // SAFETY: nothing here depends on another locale
-        unsafe { libc::setlocale(libc::LC_NUMERIC, c"C".as_ptr()) };
+        crate::sys::numeric_c_locale();
         let folder = std::env::temp_dir().join(format!("fili-video-thumbs-test-{}", std::process::id()));
         let (tx, rx) = mpsc::channel();
         let ask = start(folder.clone(), move |_, file| {

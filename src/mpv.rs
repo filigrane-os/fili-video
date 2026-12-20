@@ -23,6 +23,8 @@ pub struct GlFbo {
     pub internal_format: c_int,
 }
 
+// Field names of the C struct (mpv_event)
+#[allow(clippy::struct_field_names)]
 #[repr(C)]
 pub struct Event {
     pub event_id: c_int,
@@ -108,7 +110,9 @@ unsafe extern "C" {
 /// A handle of mpv shared between the interface thread and the render thread. mpv's client API is thread safe.
 #[derive(Clone, Copy)]
 pub struct Handle(pub *mut c_void);
+// SAFETY: mpv's client API is thread safe (client.h: every function but mpv_wait_event may be called from any thread)
 unsafe impl Send for Handle {}
+// SAFETY: as above
 unsafe impl Sync for Handle {}
 
 fn c(s: &str) -> CString {
@@ -116,7 +120,34 @@ fn c(s: &str) -> CString {
 }
 
 impl Handle {
+    /// A new mpv instance, not initialised yet; None when mpv cannot create one. The owner calls `destroy` once.
+    pub fn create() -> Option<Handle> {
+        // SAFETY: no precondition; a null pointer means failure
+        let h = Handle(unsafe { mpv_create() });
+        (!h.0.is_null()).then_some(h)
+    }
+
+    /// `mpv_initialize`: a negative error code when it fails
+    pub fn initialize(&self) -> i32 {
+        // SAFETY: a live handle (`create` gave it, `destroy` not called yet)
+        unsafe { mpv_initialize(self.0) }
+    }
+
+    /// The id of the next event, waiting at most `timeout` seconds (`EVENT_NONE` when none came). Only one thread may wait
+    /// for the events of a handle.
+    pub fn wait_event_id(&self, timeout: f64) -> c_int {
+        // SAFETY: a live handle; mpv returns a valid event that lives until the next wait on this thread
+        unsafe { (*mpv_wait_event(self.0, timeout)).event_id }
+    }
+
+    /// Ends the instance: the handle must not be used afterwards
+    pub fn destroy(self) {
+        // SAFETY: a live handle, given up here by its owner
+        unsafe { mpv_terminate_destroy(self.0) };
+    }
+
     pub fn option(&self, name: &str, value: &str) -> i32 {
+        // SAFETY: a live handle and NUL-terminated strings that outlive the call (all the methods below alike)
         unsafe { mpv_set_option_string(self.0, c(name).as_ptr(), c(value).as_ptr()) }
     }
 
@@ -126,6 +157,7 @@ impl Handle {
 
     /// The value of a property as text (nodes like `track-list` come as JSON); empty when it is not available
     pub fn get(&self, name: &str) -> String {
+        // SAFETY: mpv returns a NUL-terminated string or null, freed here with mpv_free once copied
         unsafe {
             let p = mpv_get_property_string(self.0, c(name).as_ptr());
             if p.is_null() {
@@ -142,15 +174,18 @@ impl Handle {
         let owned: Vec<CString> = args.iter().map(|a| c(a)).collect();
         let mut ptrs: Vec<*const c_char> = owned.iter().map(|a| a.as_ptr()).collect();
         ptrs.push(std::ptr::null());
+        // SAFETY: a null-terminated array of strings, all alive until the call returns
         unsafe { mpv_command(self.0, ptrs.as_ptr()) }
     }
 
     pub fn observe(&self, id: u64, name: &str, format: c_int) {
+        // SAFETY: a live handle and a NUL-terminated name alive for the call
         unsafe { mpv_observe_property(self.0, id, c(name).as_ptr(), format) };
     }
 }
 
 pub fn error_text(code: c_int) -> String {
+    // SAFETY: mpv_error_string returns a static NUL-terminated string (or null) for any code
     unsafe {
         let p = mpv_error_string(code);
         if p.is_null() { String::new() } else { CStr::from_ptr(p).to_string_lossy().into_owned() }
@@ -158,5 +193,6 @@ pub fn error_text(code: c_int) -> String {
 }
 
 pub fn text(p: *const c_char) -> String {
+    // SAFETY: callers pass strings mpv gave them (NUL-terminated, alive for the call)
     if p.is_null() { String::new() } else { unsafe { CStr::from_ptr(p).to_string_lossy().into_owned() } }
 }

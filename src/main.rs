@@ -4,20 +4,45 @@
 // sends a command to an open window.
 use fili_ui as _;
 
+// The cxx-qt bridge: its generated glue is unsafe by nature (cxx-qt-build accepts no attribute on the bridge itself, hence
+// on the module); the hand-written code of the file has no unsafe block. The generated constructor returns a Box.
+#[allow(unsafe_code, clippy::unnecessary_box_returns)]
 mod bridge;
 mod ctl;
 mod i18n;
 mod logs;
+// libmpv, written by hand, and the player item (a cxx-qt bridge drawing mpv frames with OpenGL): FFI modules, each unsafe
+// block with a SAFETY comment
+#[allow(unsafe_code)]
 mod mpv;
+// dead_code: rustc sees the QQuickWindow signals of the bridge as unused, they are used through their generated connect_*
+// functions (cxx-qt accepts no allow on them)
+#[allow(unsafe_code, dead_code, clippy::unnecessary_box_returns)]
 mod player;
 mod state;
 mod theme;
 mod thumbs;
 mod window;
+// The FFI calls without a safe wrapper (libc, a Qt symbol): the only unsafe code outside the cxx-qt bridge
+#[allow(unsafe_code)]
+mod sys;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 
+// This window only: the scene graph on the GPU, through OpenGL (mpv draws into it). The session sets
+// QT_QUICK_BACKEND=software for every other application. Qt reads these when the application is created.
+#[allow(unsafe_code)]
+fn gpu_scene_graph() {
+    // SAFETY: called first thing in main, while the process has a single thread (nothing reads the environment concurrently)
+    unsafe {
+        std::env::remove_var("QT_QUICK_BACKEND");
+        std::env::remove_var("QSG_RENDER_LOOP");
+        std::env::set_var("QSG_RHI_BACKEND", "opengl");
+    }
+}
+
 fn main() {
+    gpu_scene_graph();
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("-V" | "--version") => {
@@ -57,13 +82,6 @@ fn main() {
     // errors become incidents (fili-incident)
     logs::init("fili-video", "filigrane-os/fili-video", env!("CARGO_PKG_VERSION"), theme::incidents_on());
     logs::capture_qt();
-    // This window only: the scene graph on the GPU, through OpenGL (mpv draws into it). The session sets
-    // QT_QUICK_BACKEND=software for every other application.
-    unsafe {
-        std::env::remove_var("QT_QUICK_BACKEND");
-        std::env::remove_var("QSG_RENDER_LOOP");
-        std::env::set_var("QSG_RHI_BACKEND", "opengl");
-    }
     let mut app = QGuiApplication::new();
     // Wayland app-id (niri rules, fili-video.desktop)
     QGuiApplication::set_desktop_file_name(&QString::from("fili-video"));
@@ -123,7 +141,7 @@ mod tests {
             let Some(rest) = l.strip_prefix("fn ").or_else(|| l.strip_prefix("unsafe fn ")).filter(|_| l.ends_with(';')) else {
                 continue;
             };
-            let rust = rest.split('(').next().unwrap_or("");
+            let rust_name = rest.split('(').next().unwrap_or("");
             let mut attrs = Vec::new();
             let mut j = i;
             while j > 0 && lines[j - 1].starts_with("#[") {
@@ -133,14 +151,14 @@ mod tests {
             let cxx = attrs.iter().find_map(|a| a.strip_prefix("#[cxx_name = \"").and_then(|r| r.strip_suffix("\"]")));
             let mut camel = String::new();
             let mut up = false;
-            for c in rust.chars() {
+            for c in rust_name.chars() {
                 if c == '_' {
-                    up = true
+                    up = true;
                 } else if up {
                     camel.extend(c.to_uppercase());
-                    up = false
+                    up = false;
                 } else {
-                    camel.push(c)
+                    camel.push(c);
                 }
             }
             let ok = attrs.iter().any(|a| *a == "#[qinvokable]" || a.starts_with("#[qsignal"));
