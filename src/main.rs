@@ -33,7 +33,8 @@ use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 // QT_QUICK_BACKEND=software for every other application. Qt reads these when the application is created.
 #[allow(unsafe_code)]
 fn gpu_scene_graph() {
-    // SAFETY: called first thing in main, while the process has a single thread (nothing reads the environment concurrently)
+    // SAFETY: called before Qt starts, while the process has a single thread (logs::init starts none), so nothing reads the
+    // environment concurrently
     unsafe {
         std::env::remove_var("QT_QUICK_BACKEND");
         std::env::remove_var("QSG_RENDER_LOOP");
@@ -42,7 +43,6 @@ fn gpu_scene_graph() {
 }
 
 fn main() {
-    gpu_scene_graph();
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("-V" | "--version") => {
@@ -82,6 +82,7 @@ fn main() {
     // errors become incidents (fili-incident)
     logs::init("fili-video", "filigrane-os/fili-video", env!("CARGO_PKG_VERSION"), theme::incidents_on());
     logs::capture_qt();
+    gpu_scene_graph();
     let mut app = QGuiApplication::new();
     // Wayland app-id (niri rules, fili-video.desktop)
     QGuiApplication::set_desktop_file_name(&QString::from("fili-video"));
