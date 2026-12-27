@@ -59,5 +59,9 @@ Measured on each release, a 1080p H.264 video playing with VA-API (resident memo
 | Version | RAM (RSS) | CPU playing |
 |---|---|---|
 | 0.1.0 | 240 MB | 7 % |
+| 0.6.1 | 243 MB | 11 % |
+
+0.6.1 (2026-12-27, kit fili-ui 0.42.1) was measured on a generated 1080p30 test pattern, not the video of 0.1.0; 0.6.0 gives the
+same figures on it (246 MB, 11 %). The seek bar previews were not on screen.
 
 For comparison, `mpv` alone on the same video: 161 MB, 8 %. The difference is Qt Quick and its GPU context.

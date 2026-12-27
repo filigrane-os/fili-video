@@ -149,9 +149,9 @@ Rectangle {
                 visible: bubble.pictured
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: FiliTheme.space2 }
                 source: bar.player.preview
-                // The one before stays until the next is read
-                retainWhileLoading: true
-                asynchronous: true
+                // A small local file, read at once: loading it in the background would leave a frame without a picture
+                // (status Loading hides it and shrinks the bubble, a flicker on every change)
+                asynchronous: false
             }
             Text {
                 id: bubbleText
