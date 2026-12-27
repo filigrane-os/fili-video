@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- The picture under the pointer of the seek bar no longer flickers when it changes.
+
 ## 0.6.0
 
 - The seek bar shows the picture under the pointer, above its time and chapter.
