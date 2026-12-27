@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- Themes may bring ornaments on dialogs, buttons and cards ([decor] of the theme file, see the noel theme). The window itself keeps its shape, for the picture (fili-ui kit v0.43.1).
+
 ## 0.6.1
 
 - The picture under the pointer of the seek bar no longer flickers when it changes.
